@@ -3,77 +3,284 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IG 無損分割與裁切工具</title>
+    <title>IG 無損拼貼、裁切與分割工具</title>
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col justify-between">
 
+    <!-- 頁首 -->
     <header class="bg-white shadow-sm py-4 px-6 mb-6">
         <div class="max-w-4xl mx-auto flex justify-between items-center">
-            <h1 class="text-xl font-bold text-gray-900">✨ IG 無損分割與裁切工具</h1>
+            <h1 class="text-xl font-bold text-gray-900">✨ IG 無損拼貼與分割工具</h1>
             <span class="text-xs bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded-full font-medium">GitHub Pages Ready</span>
         </div>
     </header>
 
+    <!-- 主要內容區 -->
     <main class="max-w-4xl w-full mx-auto px-4 flex-grow pb-12">
         
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6 text-center">
-            <label for="upload" class="cursor-pointer flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-xl p-8 hover:border-indigo-500 transition">
-                <svg class="w-12 h-12 text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-                </svg>
-                <span class="text-gray-700 font-medium mb-1">點擊或拖曳上傳圖片</span>
-                <span class="text-xs text-gray-400">支援 PNG, JPG, WEBP（自動保持原始高畫質）</span>
-                <input type="file" id="upload" accept="image/*" class="hidden">
-            </label>
+        <!-- 功能模式切換分頁 -->
+        <div class="flex border-b border-gray-200 mb-6">
+            <button id="tabCollage" class="py-2.5 px-6 font-medium text-sm border-b-2 border-indigo-600 text-indigo-600 focus:outline-none transition">
+                1. 自由拼貼模式
+            </button>
+            <button id="tabSplit" class="py-2.5 px-6 font-medium text-sm border-b-2 border-transparent text-gray-500 hover:text-gray-700 focus:outline-none transition">
+                2. 圖片裁切與等分切割
+            </button>
         </div>
 
-        <div id="controlPanel" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6 hidden">
-            <h2 class="text-lg font-bold text-gray-800 mb-4">⚙️ 編輯與分割設定</h2>
-            
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">1. 選擇目標尺寸比例</label>
-                    <select id="aspectRatio" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                        <option value="1:1">IG 貼文正方形 (1:1)</option>
-                        <option value="4:5">IG 直式貼文 (4:5)</option>
-                        <option value="9:16">IG 限時動態 / Reels (9:16)</option>
-                        <option value="original">維持圖片原始比例</option>
-                    </select>
+        <!-- ================= 模式一：拼貼區塊 ================= -->
+        <div id="sectionCollage" class="space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                <h2 class="text-lg font-bold text-gray-800 mb-2">🖼️ 上傳多張圖片進行拼貼</h2>
+                <p class="text-xs text-gray-500 mb-4">你可以上傳多張圖片，選擇排列方式組合成一張大圖，再拿去進行 IG 分割。</p>
+                
+                <label for="collageUpload" class="cursor-pointer flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-xl p-6 hover:border-indigo-500 transition mb-4">
+                    <svg class="w-10 h-10 text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    <span class="text-gray-700 font-medium text-sm">選擇多張圖片上傳</span>
+                    <input type="file" id="collageUpload" accept="image/*" multiple class="hidden">
+                </label>
+
+                <!-- 拼貼設定 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">拼貼排列方式</label>
+                        <select id="collageLayout" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm">
+                            <option value="grid">網格並排 (自動行列)</option>
+                            <option value="vertical">垂直上下排列</option>
+                            <option value="horizontal">水平左右排列</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">圖片間距 (像素)</label>
+                        <input type="number" id="collageGap" value="10" min="0" max="50" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm">
+                    </div>
                 </div>
 
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">2. 選擇均等分割數量 (水平裁切)</label>
-                    <select id="splitCount" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                        <option value="1">不分割 (單張匯出)</option>
-                        <option value="2">均分 2 格 (適合 IG 多圖滑動)</option>
-                        <option value="3">均分 3 格</option>
-                        <option value="4">均分 4 格</option>
-                    </select>
-                </div>
-            </div>
-
-            <div class="mt-6 flex justify-end">
-                <button id="processBtn" class="bg-indigo-600 text-white font-medium px-6 py-2.5 rounded-lg hover:bg-indigo-700 transition shadow-sm">
-                    立即處理並預覽分割
+                <button id="generateCollageBtn" class="w-full bg-indigo-600 text-white font-medium py-2.5 rounded-lg hover:bg-indigo-700 transition shadow-sm">
+                    生成拼貼圖片
                 </button>
             </div>
+
+            <!-- 拼貼結果預覽 -->
+            <div id="collageResultSection" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 hidden">
+                <h2 class="text-lg font-bold text-gray-800 mb-3">📥 拼貼成果預覽</h2>
+                <div class="flex flex-col items-center">
+                    <div id="collagePreviewContainer" class="max-h-96 overflow-hidden rounded-lg border border-gray-200 mb-4 flex justify-center"></div>
+                    <div class="flex gap-3 w-full">
+                        <button id="downloadCollageBtn" class="flex-1 bg-gray-900 text-white text-center py-2.5 rounded-lg text-sm font-medium hover:bg-indigo-600 transition">
+                            下載完整拼貼圖
+                        </button>
+                        <button id="sendToSplitBtn" class="flex-1 bg-indigo-100 text-indigo-700 text-center py-2.5 rounded-lg text-sm font-medium hover:bg-indigo-200 transition">
+                            直接拿去分割 IG 尺寸 ➔
+                        </button>
+                    </div>
+                </div>
+            </div>
         </div>
 
-        <div id="previewSection" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 hidden">
-            <h2 class="text-lg font-bold text-gray-800 mb-4">📥 分割結果預覽與下載</h2>
-            <p class="text-xs text-gray-500 mb-4">點擊下方按鈕即可下載無損畫質的小圖（順序由左至右 / 由上至下）。</p>
-            <div id="resultContainer" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+        <!-- ================= 模式二：裁切與分割區塊 ================= -->
+        <div id="sectionSplit" class="space-y-6 hidden">
+            <!-- 上傳區塊 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 text-center">
+                <label for="upload" class="cursor-pointer flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-xl p-6 hover:border-indigo-500 transition">
+                    <svg class="w-10 h-10 text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                    <span class="text-gray-700 font-medium text-sm">上傳要分割的圖片（或從拼貼模式帶入）</span>
+                    <input type="file" id="upload" accept="image/*" class="hidden">
+                </label>
+            </div>
+
+            <!-- 操作控制面板 -->
+            <div id="controlPanel" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 hidden">
+                <h2 class="text-lg font-bold text-gray-800 mb-4">⚙️ IG 比例與均等分割設定</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">1. 選擇 IG 目標尺寸比例</label>
+                        <select id="aspectRatio" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm">
+                            <option value="1:1">IG 貼文正方形 (1:1)</option>
+                            <option value="4:5">IG 直式貼文 (4:5)</option>
+                            <option value="9:16">IG 限時動態 / Reels (9:16)</option>
+                            <option value="original">維持圖片原始比例</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">2. 選擇均等分割數量 (水平切格)</label>
+                        <select id="splitCount" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm">
+                            <option value="1">不分割 (單張匯出)</option>
+                            <option value="2">均分 2 格 (適合 IG 滑動多圖)</option>
+                            <option value="3">均分 3 格</option>
+                            <option value="4">均分 4 格</option>
+                        </select>
+                    </div>
                 </div>
+
+                <div class="mt-6 flex justify-end">
+                    <button id="processBtn" class="bg-indigo-600 text-white font-medium px-6 py-2.5 rounded-lg hover:bg-indigo-700 transition shadow-sm">
+                        立即處理並預覽分割
+                    </button>
+                </div>
+            </div>
+
+            <!-- 預覽與下載區塊 -->
+            <div id="previewSection" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 hidden">
+                <h2 class="text-lg font-bold text-gray-800 mb-2">📥 分割結果預覽與下載</h2>
+                <p class="text-xs text-gray-500 mb-4">點擊「下載此張」即可安全下載高畫質小圖。</p>
+                <div id="resultContainer" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4"></div>
+            </div>
         </div>
 
     </main>
 
+    <!-- 頁尾 -->
     <footer class="bg-white border-t border-gray-100 py-4 text-center text-xs text-gray-400">
-        <p>IG Puzzle & Crop Tool — 圖片在您的瀏覽器本地處理，保障隱私且不降畫質。</p>
+        <p>IG Puzzle & Crop Tool — 純前端處理，完全不降畫質。</p>
     </footer>
 
+    <!-- JavaScript 邏輯處理 -->
     <script>
+        // 分頁切換
+        const tabCollage = document.getElementById('tabCollage');
+        const tabSplit = document.getElementById('tabSplit');
+        const sectionCollage = document.getElementById('sectionCollage');
+        const sectionSplit = document.getElementById('sectionSplit');
+
+        tabCollage.addEventListener('click', () => {
+            tabCollage.className = 'py-2.5 px-6 font-medium text-sm border-b-2 border-indigo-600 text-indigo-600 focus:outline-none transition';
+            tabSplit.className = 'py-2.5 px-6 font-medium text-sm border-b-2 border-transparent text-gray-500 hover:text-gray-700 focus:outline-none transition';
+            sectionCollage.classList.remove('hidden');
+            sectionSplit.classList.add('hidden');
+        });
+
+        tabSplit.addEventListener('click', () => {
+            tabSplit.className = 'py-2.5 px-6 font-medium text-sm border-b-2 border-indigo-600 text-indigo-600 focus:outline-none transition';
+            tabCollage.className = 'py-2.5 px-6 font-medium text-sm border-b-2 border-transparent text-gray-500 hover:text-gray-700 focus:outline-none transition';
+            sectionSplit.classList.remove('hidden');
+            sectionCollage.classList.add('hidden');
+        });
+
+        // ---------------- 拼貼功能邏輯 ----------------
+        let collageImages = [];
+        let finalCollageDataUrl = null;
+
+        document.getElementById('collageUpload').addEventListener('change', function(e) {
+            const files = Array.from(e.target.files);
+            if (files.length === 0) return;
+
+            collageImages = [];
+            let loadedCount = 0;
+
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const img = new Image();
+                    img.onload = function() {
+                        collageImages.push(img);
+                        loadedCount++;
+                        if (loadedCount === files.length) {
+                            renderCollage();
+                        }
+                    }
+                    img.src = event.target.result;
+                }
+                reader.readAsDataURL(file);
+            });
+        });
+
+        function renderCollage() {
+            if (collageImages.length === 0) return;
+
+            const layout = document.getElementById('collageLayout').value;
+            const gap = parseInt(document.getElementById('collageGap').value) || 0;
+
+            // 以第一張圖的寬高或預設基準來計算畫布
+            let baseWidth = 1080; // 高畫質基準
+            let baseHeight = 1080;
+            
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+
+            if (layout === 'vertical') {
+                let totalH = collageImages.reduce((sum, img) => sum + (baseWidth * (img.height / img.width)), 0) + gap * (collageImages.length - 1);
+                canvas.width = baseWidth;
+                canvas.height = totalH;
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                let currentY = 0;
+                collageImages.forEach(img => {
+                    let h = baseWidth * (img.height / img.width);
+                    ctx.drawImage(img, 0, currentY, baseWidth, h);
+                    currentY += h + gap;
+                });
+            } else if (layout === 'horizontal') {
+                let totalW = collageImages.reduce((sum, img) => sum + (baseHeight * (img.width / img.height)), 0) + gap * (collageImages.length - 1);
+                canvas.width = totalW;
+                canvas.height = baseHeight;
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                let currentX = 0;
+                collageImages.forEach(img => {
+                    let w = baseHeight * (img.width / img.height);
+                    ctx.drawImage(img, currentX, 0, w, baseHeight);
+                    currentX += w + gap;
+                });
+            } else {
+                // 簡易 2xN 網格
+                let cols = Math.min(2, collageImages.length);
+                let rows = Math.ceil(collageImages.length / cols);
+                let cellW = 1080;
+                let cellH = 1080;
+
+                canvas.width = cols * cellW + (cols - 1) * gap;
+                canvas.height = rows * cellH + (rows - 1) * gap;
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                collageImages.forEach((img, index) => {
+                    let r = Math.floor(index / cols);
+                    let c = index % cols;
+                    let x = c * (cellW + gap);
+                    let y = r * (cellH + gap);
+                    ctx.drawImage(img, x, y, cellW, cellH);
+                });
+            }
+
+            finalCollageDataUrl = canvas.toDataURL('image/png', 1.0);
+            
+            document.getElementById('collagePreviewContainer').innerHTML = `<img src="${finalCollageDataUrl}" class="max-h-80 object-contain">`;
+            document.getElementById('collageResultSection').classList.remove('hidden');
+        }
+
+        document.getElementById('generateCollageBtn').addEventListener('click', renderCollage);
+
+        // 下載拼貼圖 (使用 Blob 確保手機與電腦皆可下載)
+        document.getElementById('downloadCollageBtn').addEventListener('click', function() {
+            if (!finalCollageDataUrl) return;
+            downloadImage(finalCollageDataUrl, 'ig_collage.png');
+        });
+
+        // 將拼貼好的圖片直接送去「分割模式」
+        document.getElementById('sendToSplitBtn').addEventListener('click', function() {
+            if (!finalCollageDataUrl) return;
+            const img = new Image();
+            img.onload = function() {
+                loadedImage = img;
+                document.getElementById('controlPanel').classList.remove('hidden');
+                document.getElementById('previewSection').classList.add('hidden');
+                tabSplit.click(); // 自動跳轉到分割頁面
+            }
+            img.src = finalCollageDataUrl;
+        });
+
+
+        // ---------------- 裁切與分割邏輯 ----------------
         const upload = document.getElementById('upload');
         const controlPanel = document.getElementById('controlPanel');
         const previewSection = document.getElementById('previewSection');
@@ -82,7 +289,6 @@
         
         let loadedImage = null;
 
-        // 讀取上傳的圖片
         upload.addEventListener('change', function(e) {
             const file = e.target.files[0];
             if (!file) return;
@@ -100,32 +306,28 @@
             reader.readAsDataURL(file);
         });
 
-        // 處理圖片裁切與分割
         processBtn.addEventListener('click', function() {
             if (!loadedImage) return;
 
             const ratioVal = document.getElementById('aspectRatio').value;
             const splitCount = parseInt(document.getElementById('splitCount').value);
 
-            // 1. 計算目標比例尺寸
             let targetWidth = loadedImage.width;
             let targetHeight = loadedImage.height;
 
             if (ratioVal === '1:1') {
-                targetHeight = targetWidth; // 以寬為基準轉正方形
+                targetHeight = targetWidth;
             } else if (ratioVal === '4:5') {
                 targetHeight = Math.round(targetWidth * (5 / 4));
             } else if (ratioVal === '9:16') {
                 targetHeight = Math.round(targetWidth * (16 / 9));
             }
 
-            // 建立中間畫布進行比例調整
             const baseCanvas = document.createElement('canvas');
             baseCanvas.width = targetWidth;
             baseCanvas.height = targetHeight;
             const baseCtx = baseCanvas.getContext('2d');
 
-            // 保持原圖比例置中填滿（Cover 模式）
             const imgAspect = loadedImage.width / loadedImage.height;
             const targetAspect = targetWidth / targetHeight;
             let renderW, renderH, offsetX = 0, offsetY = 0;
@@ -144,7 +346,6 @@
             baseCtx.fillRect(0, 0, targetWidth, targetHeight);
             baseCtx.drawImage(loadedImage, offsetX, offsetY, renderW, renderH);
 
-            // 2. 進行均等分割
             resultContainer.innerHTML = '';
             previewSection.classList.remove('hidden');
 
@@ -157,13 +358,11 @@
                 const pieceCtx = pieceCanvas.getContext('2d');
 
                 const sx = i * pieceWidth;
-                // 最後一片吸收剩餘像素，避免有白邊或漏掉
                 const sw = (i === splitCount - 1) ? (targetWidth - sx) : pieceWidth;
 
                 pieceCtx.drawImage(baseCanvas, sx, 0, sw, targetHeight, 0, 0, sw, targetHeight);
 
-                // 產生預覽與下載介面
-                const dataUrl = pieceCanvas.toDataURL('image/png', 1.0); // 1.0 最高畫質
+                const dataUrl = pieceCanvas.toDataURL('image/png', 1.0);
 
                 const card = document.createElement('div');
                 card.className = 'border border-gray-200 rounded-xl p-3 flex flex-col items-center bg-gray-50';
@@ -175,13 +374,42 @@
                         <span>第 ${i + 1} 格 / 共 ${splitCount} 格</span>
                         <span>${sw} × ${targetHeight}px</span>
                     </div>
-                    <a href="${dataUrl}" download="ig_piece_${i + 1}.png" class="w-full bg-gray-900 text-white text-center py-2 rounded-lg text-sm font-medium hover:bg-indigo-600 transition">
+                    <button class="download-piece-btn w-full bg-gray-900 text-white text-center py-2 rounded-lg text-sm font-medium hover:bg-indigo-600 transition" data-url="${dataUrl}" data-index="${i + 1}">
                         下載此張
-                    </a>
+                    </button>
                 `;
                 resultContainer.appendChild(card);
             }
+
+            // 綁定動態生成的小圖下載按鈕事件
+            document.querySelectorAll('.download-piece-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    downloadImage(this.dataset.url, `ig_piece_${this.dataset.index}.png`);
+                });
+            });
         });
+
+        // 跨瀏覽器安全的 Blob 下載輔助函數
+        function downloadImage(dataUrl, filename) {
+            const arr = dataUrl.split(',');
+            const mime = arr[0].match(/:(.*?);/)[1];
+            const bstr = atob(arr[1]);
+            let n = bstr.length;
+            const u8arr = new Uint8Array(n);
+            while (n--) {
+                u8arr[n] = bstr.charCodeAt(n);
+            }
+            const blob = new Blob([u8arr], { type: mime });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
     </script>
 </body>
 </html>
