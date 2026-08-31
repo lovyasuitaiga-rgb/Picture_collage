@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IG 無損分割與裁切工具</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col justify-between">
+
+    <header class="bg-white shadow-sm py-4 px-6 mb-6">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold text-gray-900">✨ IG 無損分割與裁切工具</h1>
+            <span class="text-xs bg-indigo-100 text-indigo-700 px-2.5 py-1 rounded-full font-medium">GitHub Pages Ready</span>
+        </div>
+    </header>
+
+    <main class="max-w-4xl w-full mx-auto px-4 flex-grow pb-12">
+        
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6 text-center">
+            <label for="upload" class="cursor-pointer flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-xl p-8 hover:border-indigo-500 transition">
+                <svg class="w-12 h-12 text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                </svg>
+                <span class="text-gray-700 font-medium mb-1">點擊或拖曳上傳圖片</span>
+                <span class="text-xs text-gray-400">支援 PNG, JPG, WEBP（自動保持原始高畫質）</span>
+                <input type="file" id="upload" accept="image/*" class="hidden">
+            </label>
+        </div>
+
+        <div id="controlPanel" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6 hidden">
+            <h2 class="text-lg font-bold text-gray-800 mb-4">⚙️ 編輯與分割設定</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">1. 選擇目標尺寸比例</label>
+                    <select id="aspectRatio" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <option value="1:1">IG 貼文正方形 (1:1)</option>
+                        <option value="4:5">IG 直式貼文 (4:5)</option>
+                        <option value="9:16">IG 限時動態 / Reels (9:16)</option>
+                        <option value="original">維持圖片原始比例</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">2. 選擇均等分割數量 (水平裁切)</label>
+                    <select id="splitCount" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <option value="1">不分割 (單張匯出)</option>
+                        <option value="2">均分 2 格 (適合 IG 多圖滑動)</option>
+                        <option value="3">均分 3 格</option>
+                        <option value="4">均分 4 格</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="mt-6 flex justify-end">
+                <button id="processBtn" class="bg-indigo-600 text-white font-medium px-6 py-2.5 rounded-lg hover:bg-indigo-700 transition shadow-sm">
+                    立即處理並預覽分割
+                </button>
+            </div>
+        </div>
+
+        <div id="previewSection" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 hidden">
+            <h2 class="text-lg font-bold text-gray-800 mb-4">📥 分割結果預覽與下載</h2>
+            <p class="text-xs text-gray-500 mb-4">點擊下方按鈕即可下載無損畫質的小圖（順序由左至右 / 由上至下）。</p>
+            <div id="resultContainer" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                </div>
+        </div>
+
+    </main>
+
+    <footer class="bg-white border-t border-gray-100 py-4 text-center text-xs text-gray-400">
+        <p>IG Puzzle & Crop Tool — 圖片在您的瀏覽器本地處理，保障隱私且不降畫質。</p>
+    </footer>
+
+    <script>
+        const upload = document.getElementById('upload');
+        const controlPanel = document.getElementById('controlPanel');
+        const previewSection = document.getElementById('previewSection');
+        const processBtn = document.getElementById('processBtn');
+        const resultContainer = document.getElementById('resultContainer');
+        
+        let loadedImage = null;
+
+        // 讀取上傳的圖片
+        upload.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const img = new Image();
+                img.onload = function() {
+                    loadedImage = img;
+                    controlPanel.classList.remove('hidden');
+                    previewSection.classList.add('hidden');
+                }
+                img.src = event.target.result;
+            }
+            reader.readAsDataURL(file);
+        });
+
+        // 處理圖片裁切與分割
+        processBtn.addEventListener('click', function() {
+            if (!loadedImage) return;
+
+            const ratioVal = document.getElementById('aspectRatio').value;
+            const splitCount = parseInt(document.getElementById('splitCount').value);
+
+            // 1. 計算目標比例尺寸
+            let targetWidth = loadedImage.width;
+            let targetHeight = loadedImage.height;
+
+            if (ratioVal === '1:1') {
+                targetHeight = targetWidth; // 以寬為基準轉正方形
+            } else if (ratioVal === '4:5') {
+                targetHeight = Math.round(targetWidth * (5 / 4));
+            } else if (ratioVal === '9:16') {
+                targetHeight = Math.round(targetWidth * (16 / 9));
+            }
+
+            // 建立中間畫布進行比例調整
+            const baseCanvas = document.createElement('canvas');
+            baseCanvas.width = targetWidth;
+            baseCanvas.height = targetHeight;
+            const baseCtx = baseCanvas.getContext('2d');
+
+            // 保持原圖比例置中填滿（Cover 模式）
+            const imgAspect = loadedImage.width / loadedImage.height;
+            const targetAspect = targetWidth / targetHeight;
+            let renderW, renderH, offsetX = 0, offsetY = 0;
+
+            if (imgAspect > targetAspect) {
+                renderH = targetHeight;
+                renderW = loadedImage.width * (targetHeight / loadedImage.height);
+                offsetX = (targetWidth - renderW) / 2;
+            } else {
+                renderW = targetWidth;
+                renderH = loadedImage.height * (targetWidth / loadedImage.width);
+                offsetY = (targetHeight - renderH) / 2;
+            }
+
+            baseCtx.fillStyle = '#FFFFFF';
+            baseCtx.fillRect(0, 0, targetWidth, targetHeight);
+            baseCtx.drawImage(loadedImage, offsetX, offsetY, renderW, renderH);
+
+            // 2. 進行均等分割
+            resultContainer.innerHTML = '';
+            previewSection.classList.remove('hidden');
+
+            const pieceWidth = Math.floor(targetWidth / splitCount);
+
+            for (let i = 0; i < splitCount; i++) {
+                const pieceCanvas = document.createElement('canvas');
+                pieceCanvas.width = pieceWidth;
+                pieceCanvas.height = targetHeight;
+                const pieceCtx = pieceCanvas.getContext('2d');
+
+                const sx = i * pieceWidth;
+                // 最後一片吸收剩餘像素，避免有白邊或漏掉
+                const sw = (i === splitCount - 1) ? (targetWidth - sx) : pieceWidth;
+
+                pieceCtx.drawImage(baseCanvas, sx, 0, sw, targetHeight, 0, 0, sw, targetHeight);
+
+                // 產生預覽與下載介面
+                const dataUrl = pieceCanvas.toDataURL('image/png', 1.0); // 1.0 最高畫質
+
+                const card = document.createElement('div');
+                card.className = 'border border-gray-200 rounded-xl p-3 flex flex-col items-center bg-gray-50';
+                card.innerHTML = `
+                    <div class="w-full h-48 bg-white flex items-center justify-center overflow-hidden rounded-lg mb-3 border border-gray-100">
+                        <img src="${dataUrl}" class="max-h-full max-w-full object-contain">
+                    </div>
+                    <div class="w-full flex items-center justify-between text-xs text-gray-500 mb-2">
+                        <span>第 ${i + 1} 格 / 共 ${splitCount} 格</span>
+                        <span>${sw} × ${targetHeight}px</span>
+                    </div>
+                    <a href="${dataUrl}" download="ig_piece_${i + 1}.png" class="w-full bg-gray-900 text-white text-center py-2 rounded-lg text-sm font-medium hover:bg-indigo-600 transition">
+                        下載此張
+                    </a>
+                `;
+                resultContainer.appendChild(card);
+            }
+        });
+    </script>
+</body>
+</html>
